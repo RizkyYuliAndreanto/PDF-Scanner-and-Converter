@@ -12,8 +12,7 @@ class DocumentEnhancerScreen extends StatefulWidget {
   const DocumentEnhancerScreen({super.key, required this.imageFile});
 
   @override
-  State<DocumentEnhancerScreen> createState() =>
-      _DocumentEnhancerScreenState();
+  State<DocumentEnhancerScreen> createState() => _DocumentEnhancerScreenState();
 }
 
 class _DocumentEnhancerScreenState extends State<DocumentEnhancerScreen> {
@@ -48,19 +47,15 @@ class _DocumentEnhancerScreenState extends State<DocumentEnhancerScreen> {
       image = img.adjustColor(image, contrast: 1.5, brightness: 1.1);
 
       // 3. Apply sharpen untuk edge yang lebih jelas
-      image = img.convolution(image, [
-        -1, -1, -1,
-        -1,  9, -1,
-        -1, -1, -1
-      ]);
+      image = img.convolution(
+        image,
+        filter: [-1, -1, -1, -1, 9, -1, -1, -1, -1],
+      );
 
       // Save processed image
       final tempDir = await getTemporaryDirectory();
       final fileName = path.basename(widget.imageFile.path);
-      final outputPath = path.join(
-        tempDir.path,
-        'processed_$fileName',
-      );
+      final outputPath = path.join(tempDir.path, 'processed_$fileName');
 
       final output = File(outputPath);
       await output.writeAsBytes(img.encodeJpg(image, quality: 95));
@@ -133,144 +128,135 @@ class _DocumentEnhancerScreenState extends State<DocumentEnhancerScreen> {
               ),
             )
           : autoDetectFailed
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: Colors.orange,
+                    size: 64,
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Auto-enhancement failed',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 40),
+                    child: Text(
+                      'Using original image instead',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70, fontSize: 14),
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  ElevatedButton(
+                    onPressed: _useOriginal,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 40,
+                        vertical: 16,
+                      ),
+                    ),
+                    child: const Text('Continue'),
+                  ),
+                ],
+              ),
+            )
+          : processedImage != null
+          ? Column(
+              children: [
+                // Preview hasil
+                Expanded(
+                  child: Container(
+                    color: Colors.black,
+                    child: Center(
+                      child: Image.file(processedImage!, fit: BoxFit.contain),
+                    ),
+                  ),
+                ),
+
+                // Info box
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  color: Colors.green[900],
+                  child: const Row(
                     children: [
-                      const Icon(
-                        Icons.error_outline,
-                        color: Colors.orange,
-                        size: 64,
-                      ),
-                      const SizedBox(height: 20),
-                      const Text(
-                        'Auto-enhancement failed',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 40),
+                      Icon(Icons.check_circle, color: Colors.white),
+                      SizedBox(width: 10),
+                      Expanded(
                         child: Text(
-                          'Using original image instead',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white70, fontSize: 14),
+                          'Document enhanced with better contrast and sharpness!',
+                          style: TextStyle(color: Colors.white, fontSize: 14),
                         ),
-                      ),
-                      const SizedBox(height: 30),
-                      ElevatedButton(
-                        onPressed: _useOriginal,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 40,
-                            vertical: 16,
-                          ),
-                        ),
-                        child: const Text('Continue'),
                       ),
                     ],
                   ),
-                )
-              : processedImage != null
-                  ? Column(
+                ),
+
+                // Bottom buttons
+                Container(
+                  padding: const EdgeInsets.all(16.0),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[900],
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, -5),
+                      ),
+                    ],
+                  ),
+                  child: SafeArea(
+                    child: Row(
                       children: [
-                        // Preview hasil
+                        // Use Original
                         Expanded(
-                          child: Container(
-                            color: Colors.black,
-                            child: Center(
-                              child: Image.file(
-                                processedImage!,
-                                fit: BoxFit.contain,
-                              ),
+                          child: OutlinedButton.icon(
+                            onPressed: _useOriginal,
+                            icon: const Icon(Icons.undo),
+                            label: const Text('Use Original'),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              side: const BorderSide(color: Colors.white),
+                              foregroundColor: Colors.white,
                             ),
                           ),
                         ),
-
-                        // Info box
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          color: Colors.green[900],
-                          child: const Row(
-                            children: [
-                              Icon(Icons.check_circle, color: Colors.white),
-                              SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Document enhanced with better contrast and sharpness!',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Bottom buttons
-                        Container(
-                          padding: const EdgeInsets.all(16.0),
-                          decoration: BoxDecoration(
-                            color: Colors.grey[900],
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.3),
-                                blurRadius: 10,
-                                offset: const Offset(0, -5),
-                              ),
-                            ],
-                          ),
-                          child: SafeArea(
-                            child: Row(
-                              children: [
-                                // Use Original
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: _useOriginal,
-                                    icon: const Icon(Icons.undo),
-                                    label: const Text('Use Original'),
-                                    style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 16),
-                                      side:
-                                          const BorderSide(color: Colors.white),
-                                      foregroundColor: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                // Save Enhanced
-                                Expanded(
-                                  flex: 2,
-                                  child: ElevatedButton.icon(
-                                    onPressed: _saveAndReturn,
-                                    icon: const Icon(Icons.check),
-                                    label: const Text('Use Enhanced'),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.green,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 16),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                        const SizedBox(width: 12),
+                        // Save Enhanced
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton.icon(
+                            onPressed: _saveAndReturn,
+                            icon: const Icon(Icons.check),
+                            label: const Text('Use Enhanced'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
                             ),
                           ),
                         ),
                       ],
-                    )
-                  : const Center(
-                      child: Text(
-                        'Processing...',
-                        style: TextStyle(color: Colors.white),
-                      ),
                     ),
+                  ),
+                ),
+              ],
+            )
+          : const Center(
+              child: Text(
+                'Processing...',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
     );
   }
 }

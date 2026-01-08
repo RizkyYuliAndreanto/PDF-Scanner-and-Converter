@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:edge_detection/edge_detection.dart';
+import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 
 /// Screen untuk auto-detect edge dokumen dan perspective correction
-/// Menggunakan edge_detection package (OpenCV-based)
+/// Menggunakan cunning_document_scanner package
 class DocumentEdgeDetectionScreen extends StatefulWidget {
   final File imageFile;
 
@@ -32,32 +32,23 @@ class _DocumentEdgeDetectionScreenState
     setState(() => isProcessing = true);
 
     try {
-      // Copy image ke temporary directory
-      final tempDir = await getTemporaryDirectory();
-      final fileName = path.basename(widget.imageFile.path);
-      final tempPath = path.join(tempDir.path, 'edge_detect_$fileName');
-      await widget.imageFile.copy(tempPath);
+      // Gunakan cunning_document_scanner untuk detect dan crop
+      final List<String> pictures =
+          await CunningDocumentScanner.getPictures(noOfPages: 1) ?? [];
 
-      // Detect edges dan apply perspective correction
-      final result = await EdgeDetection.detectEdge(
-        tempPath,
-        canUseGallery: false,
-        androidScanTitle: 'Scanning Document',
-        androidCropTitle: 'Crop Document',
-        androidCropBlackWhiteTitle: 'Black & White',
-        androidCropReset: 'Reset',
-      );
-
-      if (mounted) {
+      if (pictures.isNotEmpty && mounted) {
         setState(() {
-          processedImagePath = result ? tempPath : null;
+          processedImagePath = pictures.first;
         });
+      } else if (mounted) {
+        // Jika user cancel, gunakan original image
+        Navigator.pop(context, widget.imageFile);
       }
     } catch (e) {
       debugPrint('Edge detection error: $e');
       if (mounted) {
         _showFloatingNotification(
-          'Auto-detect gagal, menggunakan manual crop',
+          'Auto-detect gagal, menggunakan original image',
           backgroundColor: Colors.orange,
         );
         // Fallback ke original image
